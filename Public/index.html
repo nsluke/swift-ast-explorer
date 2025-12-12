@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swift Compiler Explorer</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h1>🔬 Swift Compiler Explorer</h1>
+            
+            <div class="input-section">
+                <label>Project or File Path</label>
+                <div class="path-input">
+                    <input type="text" id="pathInput" placeholder="/path/to/project">
+                    <button class="btn" id="parseBtn">Parse</button>
+                </div>
+                <div class="browse-zone" id="browseZone">
+                    <input type="file" id="folderInput" webkitdirectory multiple style="display: none;">
+                    <div class="browse-content">
+                        <span class="browse-icon">📁</span>
+                        <span class="browse-text">Browse or drop folder here</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="divider">or write code</div>
+
+            <div class="code-input-section">
+                <textarea id="codeInput" placeholder="// Write Swift code here...
+struct Example {
+    var value: Int
+    
+    func doubled() -> Int {
+        return value * 2
+    }
+}"></textarea>
+                <button class="btn" id="compileBtn" style="width: 100%;">Compile & Explore</button>
+            </div>
+
+            <div class="error-message" id="errorMessage"></div>
+
+            <div class="loading" id="loadingIndicator">
+                <div class="spinner"></div>
+                <span>Processing...</span>
+            </div>
+
+            <div class="file-list" id="fileList"></div>
+
+            <div class="stats" id="stats">
+                Enter code or a path to explore the compilation pipeline
+            </div>
+
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="🔍 Search...">
+            </div>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label>AST Max Depth: <span id="depthValue">20</span></label>
+                    <input type="range" id="depthSlider" min="1" max="30" value="20">
+                </div>
+            </div>
+
+            <div class="legend" id="legendPanel">
+                <h4>Node Types (click to toggle)</h4>
+                <div class="legend-grid" id="legendItems">
+                    <div class="legend-item active" data-type="function">
+                        <span class="legend-badge badge-function">ƒ</span>
+                        <span>function</span>
+                    </div>
+                    <div class="legend-item active" data-type="class">
+                        <span class="legend-badge badge-class">C</span>
+                        <span>class</span>
+                    </div>
+                    <div class="legend-item active" data-type="struct">
+                        <span class="legend-badge badge-struct">S</span>
+                        <span>struct</span>
+                    </div>
+                    <div class="legend-item active" data-type="enum">
+                        <span class="legend-badge badge-enum">E</span>
+                        <span>enum</span>
+                    </div>
+                    <div class="legend-item active" data-type="protocol">
+                        <span class="legend-badge badge-protocol">P</span>
+                        <span>protocol</span>
+                    </div>
+                    <div class="legend-item active" data-type="variable">
+                        <span class="legend-badge badge-variable">v</span>
+                        <span>variable</span>
+                    </div>
+                    <div class="legend-item active" data-type="extension">
+                        <span class="legend-badge badge-extension">+</span>
+                        <span>extension</span>
+                    </div>
+                    <div class="legend-item active" data-type="import">
+                        <span class="legend-badge badge-import">⬇</span>
+                        <span>import</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="tabs-bar">
+                <button class="tab active" data-tab="source">Source</button>
+                <button class="tab" data-tab="ast">AST<span class="tab-badge">1</span></button>
+                <button class="tab" data-tab="sil-raw">SIL (Raw)<span class="tab-badge">2</span></button>
+                <button class="tab" data-tab="sil">SIL (Optimized)<span class="tab-badge">3</span></button>
+                <button class="tab" data-tab="llvm-ir">LLVM IR<span class="tab-badge">4</span></button>
+                <button class="tab" data-tab="assembly">Assembly<span class="tab-badge">5</span></button>
+            </div>
+
+            <!-- Source Tab -->
+            <div class="tab-content active" data-content="source">
+                <div class="header-bar">
+                    <h2>📝 Source Code</h2>
+                    <span class="file-path" id="sourceFilePath">Input</span>
+                </div>
+                <div class="content-area">
+                    <div class="pipeline-info">
+                        <span class="stage current">Source</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">Parse</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">AST</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">Type Check</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">SILGen</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">SIL Opt</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">IRGen</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">LLVM</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">Assembly</span>
+                    </div>
+                    <div class="code-view" id="sourceView">
+                        <div class="empty-state">
+                            <h2>Enter Code to Explore</h2>
+                            <p>Write Swift code in the sidebar or load a project</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AST Tab -->
+            <div class="tab-content" data-content="ast">
+                <div class="header-bar">
+                    <h2 id="astFileName">🌳 Abstract Syntax Tree</h2>
+                    <span class="file-path" id="astFilePath"></span>
+                    <div class="toolbar">
+                        <button class="btn btn-secondary" id="expandAllBtn">Expand All</button>
+                        <button class="btn btn-secondary" id="collapseAllBtn">Collapse All</button>
+                        <button class="btn btn-secondary" id="copyAstBtn">Copy</button>
+                    </div>
+                </div>
+                <div class="content-area">
+                    <div class="pipeline-info">
+                        <span class="stage">Source</span>
+                        <span class="arrow">→</span>
+                        <span class="stage current">Parse → AST</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">Type Check</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">SILGen</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">...</span>
+                    </div>
+                    <div class="tree-view" id="treeView"></div>
+                </div>
+            </div>
+
+            <!-- SIL Raw Tab -->
+            <div class="tab-content" data-content="sil-raw">
+                <div class="header-bar">
+                    <h2>📦 SIL (Raw)</h2>
+                    <span class="file-path">Swift Intermediate Language - Before Optimization</span>
+                    <div class="toolbar">
+                        <button class="btn btn-secondary" id="copySilRawBtn">Copy</button>
+                    </div>
+                </div>
+                <div class="content-area">
+                    <div class="pipeline-info">
+                        <span class="stage">Source</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">AST</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">Type Check</span>
+                        <span class="arrow">→</span>
+                        <span class="stage current">SILGen</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">SIL Opt</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">...</span>
+                    </div>
+                    <div class="code-view" id="silRawView"></div>
+                </div>
+            </div>
+
+            <!-- SIL Optimized Tab -->
+            <div class="tab-content" data-content="sil">
+                <div class="header-bar">
+                    <h2>⚡ SIL (Optimized)</h2>
+                    <span class="file-path">Swift Intermediate Language - After Optimization</span>
+                    <div class="toolbar">
+                        <button class="btn btn-secondary" id="copySilBtn">Copy</button>
+                    </div>
+                </div>
+                <div class="content-area">
+                    <div class="pipeline-info">
+                        <span class="stage">Source</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">AST</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">Type Check</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">SILGen</span>
+                        <span class="arrow">→</span>
+                        <span class="stage current">SIL Opt</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">IRGen</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">...</span>
+                    </div>
+                    <div class="code-view" id="silView"></div>
+                </div>
+            </div>
+
+            <!-- LLVM IR Tab -->
+            <div class="tab-content" data-content="llvm-ir">
+                <div class="header-bar">
+                    <h2>🔧 LLVM IR</h2>
+                    <span class="file-path">Low-Level Virtual Machine Intermediate Representation</span>
+                    <div class="toolbar">
+                        <button class="btn btn-secondary" id="copyLlvmBtn">Copy</button>
+                    </div>
+                </div>
+                <div class="content-area">
+                    <div class="pipeline-info">
+                        <span class="stage">...</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">SIL</span>
+                        <span class="arrow">→</span>
+                        <span class="stage current">IRGen → LLVM IR</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">LLVM Opt</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">CodeGen</span>
+                    </div>
+                    <div class="code-view" id="llvmView"></div>
+                </div>
+            </div>
+
+            <!-- Assembly Tab -->
+            <div class="tab-content" data-content="assembly">
+                <div class="header-bar">
+                    <h2>🖥️ Assembly</h2>
+                    <span class="file-path">Native Machine Code</span>
+                    <div class="toolbar">
+                        <button class="btn btn-secondary" id="copyAsmBtn">Copy</button>
+                    </div>
+                </div>
+                <div class="content-area">
+                    <div class="pipeline-info">
+                        <span class="stage">...</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">LLVM IR</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">LLVM Opt</span>
+                        <span class="arrow">→</span>
+                        <span class="stage current">CodeGen → Assembly</span>
+                        <span class="arrow">→</span>
+                        <span class="stage">Link</span>
+                    </div>
+                    <div class="code-view" id="assemblyView"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>
+
